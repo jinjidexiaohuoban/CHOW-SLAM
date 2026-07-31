@@ -1,0 +1,222 @@
+dataset: 'tum'
+
+data:
+  downsample: 1
+  sc_factor: 1
+  translation: 0
+  num_workers: 1
+  save_image: False
+
+mapping:
+  max_drift: 4
+  first_frame_sample: 2048
+  sample: 2048
+  first_mesh: True
+  iters: 20 #60
+  cur_frame_iters: 0
+  lr_embed: 0.01
+  lr_decoder: 0.01
+  lr_rot: 0.001
+  lr_trans: 0.001
+
+  # 新增：Replica中的分组学习率
+  lr:
+    decoders_lr: 0.001
+    planes_lr: 0.005
+    c_planes_lr: 0.005
+
+  keyframe_every: 4
+  # Fixed loss-aware keyframe and BA scheduling.
+  tracking_loss_keyframe_thresh: 1.3
+  tracking_loss_ba_thresh: 1.4
+  tracking_loss_ba_extra_delta: 0.6
+  tracking_loss_keyframe_min_gap: 10  # only affects tracking-loss/non-periodic keyframes; periodic keyframes still run in add mode
+  tracking_loss_ba_window: 10
+  reprojection_keyframe_overlap_threshold: 0.8
+  reprojection_keyframe_edge: 0
+  map_every: 4
+  n_pixels: 0.1
+  first_iters: 1000
+  optim_cur: True
+  min_pixels_cur: 100
+  map_accum_step: 1
+  pose_accum_step: 5
+  map_wait_step: 0
+  filter_depth: False
+
+  # 新增
+  overlap_num_samples: 8
+  overlap_num_rays: 50
+  overlap_window_size: 20
+  overlap_window_include_recent: True
+  overlap_window_recent_num: 2
+  overlap_window_use_reproj_depth: False
+  overlap_window_num_samples: 1024
+  overlap_window_edge: 20
+  overlap_window_local_within_drift: True
+  overlap_window_history_within_drift: True
+  overlap_window_select_top: False
+  overlap_window_loop_random_top: False
+  overlap_window_mix_top_random: True
+  overlap_window_mix_top_ratio: 0.4
+  overlap_window_mix_random_pool_factor: 2
+  overlap_window_history_fixed_num: 2
+  overlap_window_history_global_random_num: 0
+  overlap_window_use_global_anchor: False
+  overlap_window_global_anchor_slot: 0
+  overlap_window_preserve_order: True
+
+  # 非 raw 模式损失权重
+  fs_weight: 5
+  center_weight: 200
+  tail_weight: 10
+  depth_weight: 0.1
+  color_weight: 5
+
+tracking:
+  iter: 10 #20 30
+  sample: 1024
+  pc_samples: 40960
+  lr_rot: 0.01
+  lr_trans: 0.01
+  ignore_edge_W: 20
+  ignore_edge_H: 20
+  iter_point: 0
+  wait_iters: 100
+  best: False
+  use_orb_pose: True
+  orb_mode: 'absolute'
+
+  # 非 raw 模式损失权重
+  fs_weight: 10
+  center_weight: 200
+  tail_weight: 50
+  depth_weight: 1
+  color_weight: 5
+
+loss:
+
+grid:
+  enc: 'HashGrid'
+  tcnn_encoding: True
+  hash_size: 19
+  grid_num_levels: 16
+  num_levels: 16
+  voxel_color: 0.04
+  voxel_sdf: 0.02
+
+  # 新增
+  use_hybrid_hash_encoding: True
+  hybrid_hash_num_levels: 16
+  hybrid_hash_split_level: 8
+  hybrid_hash_base_resolution: 16
+
+  # 显式多尺度表示
+  use_P_and_H: True
+
+planes_res:
+  coarse: 0.24
+  fine: 0.06
+
+c_planes_res:
+  coarse: 0.24
+  fine: 0.03
+
+model:
+  c_dim: 32
+
+pos:
+  enc: 'OneBlob'
+  n_bins: 16
+
+decoder:
+  geo_feat_dim: 15
+  hidden_dim: 32
+  num_layers: 2
+  output_dim: 8
+  hidden_dim_color: 32
+  num_layers_color: 2
+  tcnn_network: False
+  contract: False
+  lr: 0.01
+  beta_lr: 5.0e-3
+
+  # 新增
+  color_use_geo_feat: True
+
+# 新增：EC-SLAM风格表面感知采样
+sampling:
+  use_surface_aware: True
+  n_stratified: 48
+  n_importance: 8
+  surface_trunc_factor: 1.5
+  free_space_factor: 1.2
+
+cam:
+  # NOTE: intrinsic is different per scene in TUM
+  H: 480
+  W: 640
+  fx: 517.3
+  fy: 516.5
+  cx: 318.6
+  cy: 255.3
+  png_depth_scale: 5000.0
+  crop_edge: 0
+  near: 0
+  far: 5
+  depth_trunc: 5.
+
+  # 新增：为了兼容某些resize/输出逻辑
+  H_out: 480
+  W_out: 640
+  H_edge: 0
+  W_edge: 0
+
+training:
+  rgb_weight: 1.0
+  depth_weight: 0.1
+  sdf_weight: 5000
+  fs_weight: 10
+  eikonal_weight: 0
+  smooth_weight: 0.00000001
+  smooth_pts: 64
+  smooth_vox: 0.04
+  smooth_margin: 0.
+  n_samples_d: 64
+  range_d: 0.25
+  n_range_d: 21
+  n_importance: 0
+  perturb: 1
+  white_bkgd: False
+  trunc: 0.05
+  rot_rep: 'axis_angle'
+  rgb_missing: 1.0
+
+  # 新增
+  use_StyleSDF: True
+  truncation: 0.06
+  trunc_factor: 0.4
+  raw: True
+  use_skl_loss: True
+  skl_weight: 5.0e-4
+  skl_decay_steps: 3000
+  skl_eps: 1.0e-8
+  skl_apply_tracking: True
+
+render:
+  n_samples_d: 256
+  range_d: 0.5
+  n_range_d: 41
+  perturb: 0
+
+mesh:
+  resolution: 512
+  render_color: False
+  vis: 500
+  voxel_eval: 0.05
+  voxel_final: 0.03
+  visualisation: False
+
+  # 新增
+  cull_mesh: False
+  level_set: 0

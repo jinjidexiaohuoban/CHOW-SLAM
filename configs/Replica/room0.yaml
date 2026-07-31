@@ -1,0 +1,23 @@
+inherit_from: configs/Replica/replica.yaml
+mapping:
+  bound: [[-1.0,7.0],[-1.3,3.7],[-1.7,1.4]]
+  marching_cubes_bound: [[-1.0,7.0],[-1.3,3.7],[-1.7,1.4]]
+
+
+
+data:
+  datadir: data/Replica/room0
+  trainskip: 1
+  output: output/Replica/room0
+  exp_name: demo
+
+tracking:
+  orb_settings_path: ORB_SLAM2/Examples/RGB-D/Replica/room0.yaml
+  orb_vocab_path: ORB_SLAM2/Vocabulary/ORBvoc.txt
+
+
+mesh:
+  voxel_final: 0.02
+
+
+

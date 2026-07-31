@@ -1,0 +1,26 @@
+inherit_from: configs/ScanNet/scannet.yaml
+mapping:
+  bound: [[-0.1,8.6],[-0.1,8.9],[-0.3,3.3]]
+  marching_cubes_bound: [[-0.1,8.6],[-0.1,8.9],[-0.3,3.3]]
+  # bound: [[-2.0,11.0],[-2.0,11.5],[-2.0,5.5]]
+  # marching_cubes_bound: [[-2.0,11.0],[-2.0,11.5],[-2.0,5.5]]
+  max_drift: 4.2 #just for test
+  keyframe_every: 4
+
+grid:
+  hash_size: 16 # 1.59M
+  
+
+data:
+  datadir: data/ScanNet/scans/scene0000_00
+  trainskip: 1
+  output: output/scannet/scene0000_00
+  exp_name: demo
+
+tracking:
+  orb_settings_path: ORB_SLAM2/Examples/RGB-D/ScanNet/scene0000_00.yaml
+  orb_vocab_path: ORB_SLAM2/Vocabulary/ORBvoc.txt
+  orb_mode: 'relative'  # controls ORB frontend output
+  orb_reject_large_delta: True
+  orb_update_last_on_reject: True  # avoid stale ORB reference causing endless motion_fallback
+

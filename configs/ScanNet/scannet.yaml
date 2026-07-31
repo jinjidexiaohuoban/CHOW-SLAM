@@ -1,0 +1,209 @@
+dataset: 'scannet'
+
+data:
+  downsample: 1
+  sc_factor: 1
+  translation: 0
+  num_workers: 4
+  save_image: False
+  skip_invalid_poses: True
+
+mapping:
+  max_drift: 3  # L-infinity pose-distance threshold (m) for overlap locality
+  first_frame_sample: 2048
+  sample: 2048
+  first_mesh: True
+  iters: 10
+  cur_frame_iters: 0
+  lr_embed: 0.01
+  lr_decoder: 0.01
+  lr_rot: 0.001
+  lr_trans: 0.001
+  lr_quat: 0.001
+  lr:
+    decoders_lr: 0.001
+    planes_lr: 0.005
+    c_planes_lr: 0.005
+  keyframe_every: 4
+  # Fixed loss-aware keyframe and BA scheduling.
+  tracking_loss_keyframe_thresh: 1.2
+  tracking_loss_ba_thresh: 1.3
+  tracking_loss_ba_extra_delta: 0.15
+  tracking_loss_keyframe_min_gap: 10  # only affects tracking-loss/non-periodic keyframes; periodic keyframes still run in add mode
+  tracking_loss_ba_window: 10
+  reprojection_keyframe_overlap_threshold: 0.8
+  reprojection_keyframe_edge: 0
+  map_every: 4
+  n_pixels: 0.05
+  first_iters: 500
+  optim_cur: False
+  min_pixels_cur: 20
+  map_accum_step: 1
+  pose_accum_step: 5
+  map_wait_step: 0
+  filter_depth: False
+  overlap_num_samples: 8
+  overlap_num_rays: 50
+  overlap_window_size: 20
+  overlap_window_include_recent: True
+  overlap_window_recent_num: 2
+  overlap_window_use_reproj_depth: False
+  overlap_window_num_samples: 1024
+  overlap_window_edge: 20
+  overlap_window_local_within_drift: True
+  overlap_window_history_within_drift: True
+  overlap_window_select_top: False
+  overlap_window_loop_random_top: False
+  overlap_window_mix_top_random: True
+  overlap_window_mix_top_ratio: 0.4
+  overlap_window_mix_random_pool_factor: 2
+  overlap_window_history_fixed_num: 2
+  overlap_window_history_global_random_num: 0
+  overlap_window_use_global_anchor: False
+  overlap_window_global_anchor_slot: 0
+  overlap_window_preserve_order: True
+  fs_weight: 5
+  center_weight: 200
+  tail_weight: 10
+  depth_weight: 0.1
+  color_weight: 5
+
+tracking:
+  iter: 10
+  sample: 2048
+  pc_samples: 40960
+  lr_rot: 0.001
+  lr_trans: 0.001
+  lr_quat: 0.001
+  ignore_edge_W: 20
+  ignore_edge_H: 20
+  iter_point: 0
+  wait_iters: 100
+  best: True
+  use_orb_pose: True
+  orb_mode: 'relative'  # controls ORB frontend output
+  orb_reject_large_delta: False
+  orb_delta_trans_thresh: 0.25
+  orb_delta_rot_thresh_deg: 25.0
+  orb_update_last_on_reject: True  # keep ORB odometry reference moving after a rejected jump
+  orb_settings_path: null  # Fill this in scene yaml before enabling ScanNet ORB tracking.
+  orb_vocab_path: ORB_SLAM2/Vocabulary/ORBvoc.txt
+  fs_weight: 10
+  center_weight: 200
+  tail_weight: 50
+  depth_weight: 1
+  color_weight: 5
+
+loss:
+
+grid:
+  enc: 'HashGrid'
+  tcnn_encoding: True
+  hash_size: 19
+  grid_num_levels: 16
+  num_levels: 16
+  voxel_color: 0.08
+  voxel_sdf: 0.04
+  use_hybrid_hash_encoding: True
+  hybrid_hash_num_levels: 16
+  hybrid_hash_split_level: 8
+  hybrid_hash_base_resolution: 16
+  use_P_and_H: True
+
+planes_res:
+  coarse: 0.24
+  fine: 0.06
+
+c_planes_res:
+  coarse: 0.24
+  fine: 0.03
+
+model:
+  c_dim: 32
+
+pos:
+  enc: 'OneBlob'
+  n_bins: 16
+
+decoder:
+  geo_feat_dim: 15
+  hidden_dim: 32
+  num_layers: 2
+  output_dim: 8
+  num_layers_color: 2
+  hidden_dim_color: 32
+  tcnn_network: False
+  contract: False
+  lr: 0.001
+  beta_lr: 5.0e-4
+  color_use_geo_feat: True
+
+sampling:
+  use_surface_aware: True
+  n_stratified: 48
+  n_importance: 8
+  surface_trunc_factor: 1.5
+  free_space_factor: 1.2
+
+cam:
+  H: 480
+  W: 640
+  fx: 577.590698
+  fy: 578.729797
+  cx: 318.905426
+  cy: 242.683609
+  png_depth_scale: 1000. 
+  crop_edge: 10
+  near: 0
+  far: 8
+  depth_trunc: 100.
+  H_out: 480
+  W_out: 640
+  H_edge: 0
+  W_edge: 0
+
+training:
+  rgb_weight: 5.0
+  depth_weight: 0.1
+  sdf_weight: 1000
+  fs_weight: 10
+  eikonal_weight: 0
+  smooth_weight: 0.001 #0.001
+  smooth_pts: 64
+  smooth_vox: 0.1
+  smooth_margin: 0.05
+  #n_samples: 256
+  n_samples_d: 96
+  range_d: 0.25
+  n_range_d: 21
+  n_importance: 0
+  perturb: 1
+  white_bkgd: False
+  trunc: 0.1
+  rot_rep: 'quat' #'quat'
+  rgb_missing: 0.0
+  use_StyleSDF: True
+  truncation: 0.1
+  trunc_factor: 0.4
+  raw: True
+  use_skl_loss: True
+  skl_weight: 5.0e-4
+  skl_decay_steps: 3000
+  skl_eps: 1.0e-8
+  skl_apply_tracking: True
+
+render:
+  n_samples_d: 384
+  range_d: 0.5
+  n_range_d: 41
+  perturb: 0
+
+mesh:
+  resolution: 512
+  render_color: False
+  vis: 500
+  voxel_eval: 0.06
+  voxel_final: 0.03
+  visualisation: False
+  cull_mesh: False
+  level_set: 0

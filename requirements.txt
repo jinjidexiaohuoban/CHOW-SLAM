@@ -1,0 +1,26 @@
+# Tested Python dependencies for the chowslam environment.
+# Install the CUDA-specific PyTorch wheel first, as described in README.md.
+torch==2.6.0
+torchvision==0.21.0
+torchaudio==2.6.0
+
+numpy==1.23.0
+PyYAML==6.0.2
+opencv-contrib-python==4.11.0.86
+scipy==1.13.1
+tqdm==4.67.1
+imageio==2.37.0
+matplotlib==3.9.4
+
+trimesh==4.6.6
+open3d==0.19.0
+pyrender==0.1.45
+PyOpenGL==3.1.0
+pyglet==2.1.9
+pymeshlab==2023.12.post3
+
+Cython>=3.0,<4
+ninja==1.11.1.4
+pybind11==3.0.1
+
+git+https://github.com/facebookresearch/pytorch3d.git@0a59450f0ebbe12d9a8db3de937814932517633b

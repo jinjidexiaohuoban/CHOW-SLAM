@@ -1,0 +1,65 @@
+%YAML 1.2
+---
+#--------------------------------------------------------------------------------------------
+# Camera Parameters. Adjust them!
+#--------------------------------------------------------------------------------------------
+
+# Camera calibration and distortion parameters (OpenCV)
+Camera.fx: 607.4694213867188
+Camera.fy: 607.4534912109375
+Camera.cx: 636.9967041015625
+Camera.cy: 369.2689514160156
+
+# NICE-SLAM Apartment official config does not provide distortion coefficients.
+# The images are treated as already undistorted / no distortion in NICE-SLAM.
+Camera.k1: 0.0
+Camera.k2: 0.0
+Camera.k3: 0.0
+Camera.p1: 0.0
+Camera.p2: 0.0
+
+Camera.width: 1280
+Camera.height: 720
+
+# NICE-SLAM config does not explicitly provide fps.
+# Apartment is an Azure Kinect-style RGB-D sequence; 30 fps is the usual setting.
+Camera.fps: 30.0
+
+# IR projector baseline times fx.
+# For RGB-D mode in ORB-SLAM, this mainly affects the close/far depth threshold.
+Camera.bf: 40.0
+
+# Color order of the images (0: BGR, 1: RGB).
+Camera.RGB: 1
+
+#--------------------------------------------------------------------------------------------
+# Depth Parameters.
+#--------------------------------------------------------------------------------------------
+
+# Close/Far threshold. Baseline times.
+ThDepth: 30.0
+
+# Depthmap values factor.
+# NICE-SLAM uses png_depth_scale: 1000.0, i.e. depth_png / 1000 = depth in meters.
+DepthMapFactor: 1000.0
+
+#--------------------------------------------------------------------------------------------
+# ORB Parameters
+#--------------------------------------------------------------------------------------------
+
+ORBextractor.nFeatures: 1000
+ORBextractor.scaleFactor: 1.2
+ORBextractor.nLevels: 8
+ORBextractor.iniThFAST: 20
+ORBextractor.minThFAST: 7
+
+#--------------------------------------------------------------------------------------------
+# NeRF Parameters
+#--------------------------------------------------------------------------------------------
+NeRF:
+  # Apartment is a larger multi-room scene.
+  # If you keep instant-ngp's default scale/offset, aabb_scale=4 is likely too small.
+  aabb_scale: 8
+  scale: 0.33
+  offset: [0.5, 0.5, 0.5]
+  network_config_path: "./Thirdparty/instant-ngp-kf/configs/nerf/base.json"

@@ -1,0 +1,34 @@
+inherit_from: configs/ScanNet/scannet.yaml
+mapping:
+  bound: [[1.0,9.3],[-0.3,7.3],[-0.4,3.1]]
+  marching_cubes_bound: [[1.0,9.3],[-0.3,7.3],[-0.4,3.1]]
+  max_drift: 4 #just for test
+
+
+grid:
+  hash_size: 14 # 0.48
+
+data:
+  datadir: data/ScanNet/scans/scene0207_00
+  trainskip: 1
+  output: output/scannet/scene0207_00
+  exp_name: demo
+
+
+cam:
+  H: 480
+  W: 640
+  fx: 577.590698
+  fy: 578.729797
+  cx: 318.905426
+  cy: 242.683609
+  png_depth_scale: 1000.
+  crop_edge: 10
+  near: 0
+  far: 5.0
+
+tracking:
+  orb_settings_path: ORB_SLAM2/Examples/RGB-D/ScanNet/scene0207_00.yaml
+  orb_vocab_path: ORB_SLAM2/Vocabulary/ORBvoc.txt
+  orb_mode: 'relative'  # controls ORB frontend output
+

@@ -1,0 +1,212 @@
+dataset: 'replica'
+
+data:
+  downsample: 1
+  sc_factor: 1
+  translation: 0
+  num_workers: 4
+  save_image: False
+
+mapping:
+  # L-infinity pose-distance threshold (m) for overlap-window locality.
+  max_drift: 4
+  first_frame_sample: 2048
+  sample: 2048 #2048
+  first_mesh: True
+  iters: 10
+  cur_frame_iters: 0
+  lr_embed: 0.01
+  lr_decoder: 0.01
+  lr_rot: 0.001
+  lr_trans: 0.001
+  # 分组学习率（用于显式多尺度特征）
+  lr:
+    decoders_lr: 0.001
+    planes_lr: 0.005      # 几何 planes 学习率
+    c_planes_lr: 0.005    # 颜色 planes 学习率
+  keyframe_every: 4 #5
+  # Fixed loss-aware keyframe and BA scheduling.
+  tracking_loss_keyframe_thresh: 2.2
+  tracking_loss_ba_thresh: 2.3
+  tracking_loss_ba_extra_delta: 0.2
+  tracking_loss_keyframe_min_gap: 10  # only affects tracking-loss/non-periodic keyframes; periodic keyframes still run in add mode
+  tracking_loss_ba_window: 10
+  reprojection_keyframe_overlap_threshold: 0.8
+  reprojection_keyframe_edge: 0
+  map_every: 4 #5
+  n_pixels: 0.05
+  first_iters: 1000 #200
+  optim_cur: True
+  min_pixels_cur: 100
+  map_accum_step: 1
+  pose_accum_step: 5
+  map_wait_step: 0
+  filter_depth: False
+  overlap_num_samples: 8  # 原始overlap选帧时，每条当前帧ray沿深度附近采多少个3D点
+  overlap_num_rays: 50  # 原始overlap选帧时，从当前帧随机采多少条ray来估计视野重叠
+  overlap_window_size: 20  # overlap_window目标窗口大小；recent计入预算，anchor默认不计入且默认关闭
+  overlap_window_include_recent: True  # 是否固定保留最近关键帧，通常有助于短期位姿连续性/RMSE稳定
+  overlap_window_recent_num: 2  # 固定保留的最近关键帧数量，默认保留最近2帧作为temporal anchors
+  overlap_window_use_reproj_depth: False  # True: local用单个有效深度表面点重投影; False: 沿ray多点采样，通常更接近旧overlap
+  overlap_window_num_samples: 1024  # use_reproj_depth=True时当前帧采样的像素/ray数量；False时不使用这个值
+  overlap_window_edge: 20  # overlap重投影落点距离图像边界的最小像素边距，过滤边缘不稳定投影
+  overlap_window_local_within_drift: True  # local候选限制在当前视图的max_drift邻域内
+  overlap_window_history_within_drift: True  # history候选限制在当前视图的max_drift邻域内
+  overlap_window_select_top: False  # 旧策略开关: True直接选重叠count最高的local帧；mix_top_random=True时会被混合策略覆盖
+  overlap_window_loop_random_top: False  # True: 从Top池中随机选local帧，适合回环场景增加间隔多样性
+  overlap_window_mix_top_random: True  # 新混合local策略: 一部分选Top overlap，一部分从Top pool随机选
+  overlap_window_mix_top_ratio: 0.4  # local_quota中Top overlap所占比例；0.4表示约40%强局部重叠帧
+  overlap_window_mix_random_pool_factor: 2  # local随机部分只从前factor*local_quota的Top pool剩余候选中采
+  overlap_window_history_fixed_num: 2  # history中按时间均匀固定选出的长期锚点数量，提供稳定历史约束
+  overlap_window_history_global_random_num: 0  # 额外全局随机history数量；默认0，避免全局远帧影响RMSE
+  overlap_window_use_global_anchor: False  # True时固定一个anchor pose不优化；默认False避免强行固定旧帧
+  overlap_window_global_anchor_slot: 0  # use_global_anchor=True时使用的anchor slot，必须是kf_ids_list local slot
+  overlap_window_preserve_order: True  # True按anchor/recent/local/history语义顺序保留窗口；False才按slot排序
+
+  # 损失权重
+  fs_weight: 5
+  center_weight: 200
+  tail_weight: 10
+  depth_weight: 0.1
+  color_weight: 5
+
+tracking:
+  iter:  10 #8 #6
+  sample: 1024 #1024
+  pc_samples: 40960
+  lr_rot: 0.001
+  lr_trans: 0.001
+  ignore_edge_W: 20
+  ignore_edge_H: 20
+  iter_point: 0
+  wait_iters: 100
+  best: True
+  use_orb_pose: True
+  orb_mode: 'absolute'  #'relative', 'absolute'; controls ORB frontend output
+  # 损失权重
+  fs_weight: 10
+  center_weight: 200
+  tail_weight: 50
+  depth_weight: 1
+  color_weight: 5
+
+grid:
+  enc: 'HashGrid'
+  tcnn_encoding: True
+  hash_size: 19 #20
+  grid_num_levels: 16
+  num_levels: 16
+  voxel_color: 0.08
+  voxel_sdf: 0.02
+
+  use_hybrid_hash_encoding: True  # coarse L_low..L/2: 3 hash planes; fine L/2..L_top: 3D hash grid
+  hybrid_hash_num_levels: 16 #16
+  hybrid_hash_split_level: 8 #8
+  hybrid_hash_base_resolution: 16 #16
+
+  use_P_and_H: True  # 在 MerfGrid 中同时使用显式 P 分支和哈希 H 分支
+
+planes_res:
+  coarse: 0.24   # multiscale_hybrid: 粗 3D Grid 体素大小(m)
+  fine: 0.06     # multiscale_hybrid: 细 Tri-Planes 纹素大小(m)
+
+# 颜色多尺度显式特征分辨率 (用于 Color, 独立于几何特征)
+# multiscale_hybrid: coarse -> 3D Grid 体素大小, fine -> Tri-Planes 纹素大小
+c_planes_res:
+  coarse: 0.24   # multiscale_hybrid: 粗颜色 3D Grid 体素大小(m)
+  fine: 0.03     # multiscale_hybrid: 细颜色 Tri-Planes 纹素大小(m)
+
+# 模型配置
+model:
+  c_dim: 32      # 每个尺度的隐特征维度，最终特征维度 = 2 * c_dim = 64
+# ==============================================================
+
+pos:
+  enc: 'OneBlob'
+  n_bins: 16
+  
+
+decoder:
+  geo_feat_dim: 15
+  hidden_dim: 32
+  num_layers: 2
+  output_dim: 8
+  hidden_dim_color: 32
+  num_layers_color: 2
+  tcnn_network: False
+  contract: False
+  lr: 0.001
+  beta_lr: 5.0e-4
+  color_use_geo_feat: True
+
+sampling:
+  use_surface_aware: True     # 启用表面感知采样(EC-SLAM核心)
+  n_stratified: 32            # 自由空间采样点数
+  n_importance: 8             # 表面附近采样点数
+  surface_trunc_factor: 1.5   # 表面采样范围: [-factor*trunc, +factor*trunc]
+  free_space_factor: 1.2      # 自由空间最大深度因子: 1.2 * gt_depth
+  # perturb: True               # 是否扰动采样点
+
+cam:
+  H: 680
+  W: 1200
+  fx: 600.0
+  fy: 600.0
+  cx: 599.5
+  cy: 339.5
+  png_depth_scale: 6553.5 #for depth image in png format
+  crop_edge: 0
+  near: 0
+  far: 5
+  depth_trunc: 100.
+  H_out: 320
+  W_out: 640
+  H_edge: 0
+  W_edge: 0
+
+training:
+  rgb_weight: 5.0
+  depth_weight: 0.1
+  sdf_weight: 1000
+  fs_weight: 10
+  eikonal_weight: 0
+  # smooth_weight: 0.000001
+  smooth_weight: 0.000001
+  smooth_pts: 32
+  smooth_vox: 0.1
+  smooth_margin: 0.05
+  #n_samples: 256
+  n_samples_d: 32
+  range_d: 0.1
+  n_range_d: 11
+  n_importance: 0
+  perturb: 1
+  white_bkgd: False
+  trunc: 0.1
+  rot_rep: 'axis_angle'
+  rgb_missing: 0.05
+  use_StyleSDF: True
+  truncation: 0.06
+  trunc_factor: 0.4
+  raw: False #True
+  use_skl_loss: True
+  skl_weight: 5.0e-4
+  skl_decay_steps: 3000  # fallback only; mapper/tracker pass local loop iters
+  skl_eps: 1.0e-8
+  skl_apply_tracking: True
+
+render:
+  n_samples_d: 128
+  range_d: 0.2
+  n_range_d: 21
+  perturb: 0
+
+mesh:
+  resolution: 512
+  render_color: False
+  vis: 500
+  voxel_eval: 0.05
+  voxel_final: 0.02
+  visualisation: False
+  cull_mesh: False
+  level_set: 0
