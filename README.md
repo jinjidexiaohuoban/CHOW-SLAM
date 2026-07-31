@@ -29,7 +29,7 @@ with your GPU and CUDA toolkit. The code has been tested in a Python 3.9
 environment named `chowslam`.
 
 ```bash
-git clone <repository-url> CHOW-SLAM
+git clone https://github.com/jinjidexiaohuoban/CHOW-SLAM.git
 cd CHOW-SLAM
 
 conda create -n chowslam python=3.9
