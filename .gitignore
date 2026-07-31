@@ -19,6 +19,7 @@ orb_slam_wrapper/orb_frontend*.so
 # Local or separately built dependencies
 tiny-cuda-nn/
 blender-mathutils/
+external/NumpyMarchingCubes/marching_cubes/src/_mcubes.cpp
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
