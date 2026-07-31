@@ -1,4 +1,4 @@
-# CHOW-SLAM: Compact Hybrid Overlap-Window Neural SLAM
+# CHOW-SLAM: Compact Hybrid Representation with Complementary Overlap Window Optimization for RGB-D SLAM
 
 CHOW-SLAM is an RGB-D neural SLAM system for dense reconstruction and online
 camera tracking. It combines a compact hybrid scene representation,
