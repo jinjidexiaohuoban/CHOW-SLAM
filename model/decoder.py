@@ -98,7 +98,7 @@ class FeatureSDFNet_v2(nn.Module):
         self,
         config,
         input_ch=3,
-        out_ch=8,
+        out_ch=4,
         input_ch_pos=12,
         geo_feat_dim=15,
         hidden_dim=32,
@@ -110,14 +110,13 @@ class FeatureSDFNet_v2(nn.Module):
     ):
         super().__init__()
         self.output_dim = int(config['decoder'].get('output_dim', out_ch))
-        if self.output_dim != 8:
-            raise ValueError('CHOW-SLAM uses the unified 8-channel decoder output.')
+        if self.output_dim != 4:
+            raise ValueError('The density-color head must output 4 channels: density and RGB.')
 
         self.input_ch = int(input_ch)
         self.input_ch_pos = int(input_ch_pos)
         self.geo_feat_dim = int(geo_feat_dim)
-        # StyleSDF uses this learned sharpness when converting TSDF values to
-        # ray-termination weights.
+
         self.beta = nn.Parameter(10.0 * torch.ones(1))
         self.p_geo_feat_ch = int(P_feat_ch or 0)
         self.p_color_feat_ch = int(P_c_feat_ch or 0)
@@ -169,6 +168,6 @@ class FeatureSDFNet_v2(nn.Module):
             color_inputs.append(geo_feat)
         appearance = self.color_net(torch.cat(color_inputs, dim=-1))
 
-        # The first appearance channel is density, followed by diffuse/specular color features.
-        output = torch.cat([sdf, appearance[..., :1], appearance[..., 1:]], dim=-1)
+        # Four density-color logits plus the SDF give [sdf, density, r, g, b].
+        output = torch.cat([sdf, appearance], dim=-1)
         return output, output

@@ -266,14 +266,9 @@ class _SlamCtx:
             print(f"Saved {idx+1} GT poses to {gt_save_path}")
 
     def render_results(self,batch,frame_id):
-        """
-        渲染结果函数 - 与训练时保持完全一致
-        不使用边缘裁剪，使用完整图像进行渲染
-        """
         c2w_gt = batch['c2w'][0].to(self.device)
         c2w_est = self.est_c2w_data[frame_id]
         
-        # 使用完整图像，不进行边缘裁剪（与训练时一致）
         rays_d_cam = batch['direction'].squeeze(0).reshape(-1, 3).to(self.device)  # [N_pixels, 3]
         target_s = batch['rgb'].squeeze(0).reshape(-1, 3).to(self.device)         # [N_pixels, 3]
         target_d = batch['depth'].squeeze(0).reshape(-1, 1).to(self.device)          # [N_pixels, 1]
@@ -287,8 +282,7 @@ class _SlamCtx:
         rays_d = torch.sum(rays_d_cam[..., None, :] * c2w_est[:3, :3], -1)      # [N_pixels, 3]
         rays_d = rays_d / torch.norm(rays_d, dim=-1, keepdim=True)
 
-        # 使用更大的chunk_size以提高渲染质量和一致性
-        chunk_size = 1024*8  # 增加chunk_size Replica
+        chunk_size = 1024*8
         # chunk_size = 1024
 
         ret_all = {'rgb': [], 'depth': []}
@@ -299,7 +293,6 @@ class _SlamCtx:
                 rd_chunk = rays_d[i:i+chunk_size]
                 td_chunk = target_d[i:i+chunk_size]
 
-                # 使用高质量渲染参数，确保与训练时一致
                 ret = self.model.render_sdfrays(
                     ro_chunk,
                     rd_chunk,

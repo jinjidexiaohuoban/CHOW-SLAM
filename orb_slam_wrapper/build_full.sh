@@ -10,7 +10,7 @@ echo "=========================================="
 echo "Building ORB-SLAM2 Frontend Wrapper (Full)"
 echo "=========================================="
 
-# 检查ORB-SLAM2是否已编译
+# Require the bundled ORB-SLAM2 library.
 ORB_SLAM2_LIB="$ROOT_DIR/ORB_SLAM2/lib/libORB_SLAM2.so"
 if [ ! -f "$ORB_SLAM2_LIB" ]; then
     echo "❌ Error: ORB-SLAM2 library not found!"
@@ -39,7 +39,7 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
-# 编译
+# Build the Python module.
 echo ""
 echo "Compiling..."
 make -j$(nproc)
@@ -49,11 +49,7 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
-# 复制生成的.so文件到父目录
-echo ""
-echo "Copying library..."
-cp orb_frontend*.so "$WRAPPER_DIR"
-
+# CMake writes the module directly into the wrapper directory.
 if compgen -G "$WRAPPER_DIR/orb_frontend*.so" > /dev/null; then
     echo "✅ Build successful!"
     echo ""
@@ -63,7 +59,7 @@ if compgen -G "$WRAPPER_DIR/orb_frontend*.so" > /dev/null; then
     echo "  from orb_slam_wrapper import orb_frontend"
     echo "  estimator = orb_frontend.ORBFrontendPoseEstimator(...)"
 else
-    echo "❌ Failed to copy library"
+    echo "❌ Built module not found in wrapper directory"
     exit 1
 fi
 

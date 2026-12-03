@@ -25,7 +25,6 @@ class JointEncoding(nn.Module):
             num_levels=grid_cfg['num_levels'],
             log2_hashmap_size=grid_cfg['hash_size'],
             output_dim=config['decoder']['output_dim'],
-            channels=8,
         )
         self.full_trans_model = InvertDensityToSDF()
 
@@ -99,13 +98,11 @@ class JointEncoding(nn.Module):
         sdf = output[..., 0]
         sigma = trunc_exp(output[..., 1] - 1.0)
         diffuse = torch.sigmoid(output[..., 2:5])
-        specular = torch.cat([diffuse, torch.sigmoid(output[..., 5:])], dim=-1)
         return {
             'sdf': sdf,
             'sigma': sigma,
             'rsdf': self.full_trans_model.density_to_sdf(sigma),
             'diffuse': diffuse,
-            'specular': specular,
         }
 
     def run_feature_network(
@@ -198,10 +195,9 @@ class JointEncoding(nn.Module):
             torch.full_like(depth_map, 1e-10), depth_map / torch.clamp(acc_map, min=1e-10)
         )
         rgb_map = torch.sum(weights.unsqueeze(-1) * raw['diffuse'], dim=-2)
-        specular_map = torch.sum(weights.unsqueeze(-1) * raw['specular'], dim=-2)
         if white_bkgd:
             rgb_map = rgb_map + (1.0 - acc_map[..., None])
-        return rgb_map, disp_map, acc_map, depth_map, depth_var, specular_map
+        return rgb_map, disp_map, acc_map, depth_map, depth_var
 
     def render_surface_color(self, points, normal):
         num_points = points.shape[0]
@@ -211,7 +207,7 @@ class JointEncoding(nn.Module):
         samples = points[:, None, :] + normal[:, None, :] * z_vals[..., None]
         raw = self.run_feature_network(samples)
         weights = self.sdf2weights(raw['sdf'], z_vals)
-        rgb, _, _, _, _, _ = self.sdfraw2outputs(raw, weights, z_vals, self.config['training']['white_bkgd'])
+        rgb, _, _, _, _ = self.sdfraw2outputs(raw, weights, z_vals, self.config['training']['white_bkgd'])
         return rgb
 
     def _perturbation(self, z_vals):
@@ -319,7 +315,7 @@ class JointEncoding(nn.Module):
         if self.training and skl_lambda > 0.0:
             skl_loss = self.symmetric_kl_weights(weights, self.sigma2weights(raw['sigma'], z_vals))
 
-        rgb_map, disp_map, acc_map, depth_map, depth_var, specular_map = self.sdfraw2outputs(
+        rgb_map, disp_map, acc_map, depth_map, depth_var = self.sdfraw2outputs(
             raw, weights, z_vals, white_bkgd, shading
         )
 
@@ -343,7 +339,7 @@ class JointEncoding(nn.Module):
             weights = self.sdf2weights(sdf, z_vals)
             if self.training and skl_lambda > 0.0:
                 skl_loss = self.symmetric_kl_weights(weights, self.sigma2weights(raw['sigma'], z_vals))
-            rgb_map, disp_map, acc_map, depth_map, depth_var, specular_map = self.sdfraw2outputs(
+            rgb_map, disp_map, acc_map, depth_map, depth_var = self.sdfraw2outputs(
                 raw, weights, z_vals, white_bkgd, shading
             )
 
@@ -353,7 +349,6 @@ class JointEncoding(nn.Module):
             'disp_map': disp_map,
             'acc_map': acc_map,
             'depth_var': depth_var,
-            'specular': specular_map,
             'sdf': sdf,
             'sigma': raw['sigma'],
             'skl_loss': skl_loss,
@@ -443,7 +438,7 @@ class JointEncoding(nn.Module):
             rgb_loss = compute_loss(render_dict['rgb'], batch_target_rgb)
             if torch.any(valid_depth):
                 depth_loss = torch.square(
-                    batch_target_d.reshape(-1)[valid_depth] - render_dict['depth'].reshape(-1)[valid_depth]
+                    batch_target_d[valid_depth] - render_dict['depth'][valid_depth]
                 ).mean()
             else:
                 depth_loss = render_dict['depth'].new_zeros(())
@@ -474,7 +469,6 @@ class JointEncoding(nn.Module):
             'psnr_full': psnr_full,
             'sdf': render_dict['sdf'],
             'sigma': render_dict['sigma'],
-            'specular': render_dict['specular'],
             'weights': render_dict['weights'],
             'z_vals': render_dict['z_vals'],
             'skl_loss': render_dict['skl_loss'],

@@ -25,11 +25,10 @@ class MerfGrid(nn.Module):
         level_dim=2,
         num_levels=16,
         log2_hashmap_size=19,
-        output_dim=8,
-        channels=8,
+        output_dim=4,
     ):
         super().__init__()
-        del plane_resolution, channels
+        del plane_resolution
         self.config = config
         self.bound = bound
         self.grid_resolution = int(grid_resolution)

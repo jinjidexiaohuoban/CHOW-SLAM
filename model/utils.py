@@ -468,15 +468,6 @@ def compute_ssim(img1, img2, metric):
 
 #     return metric(img1, img2)
 
-def _choose_mode(scale: float, want_edge: bool=False):
-    """根据缩放倍率自动给出插值方式"""
-    if scale == 1.0:
-        return 'nearest'               # 只是“拼图”，不做插值
-    if scale < 1.0:
-        return 'area'                  # 下采样 → 区域平均
-    # scale > 1
-    return 'nearest' if want_edge else 'bicubic'
-
 def _best_hw_factor_pair(N: int, H: int, W: int):
     """
     寻找 (h_c, w_c) 满足：

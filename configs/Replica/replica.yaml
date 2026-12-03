@@ -130,7 +130,7 @@ decoder:
   geo_feat_dim: 15
   hidden_dim: 32
   num_layers: 2
-  output_dim: 8
+  output_dim: 4  # density-color head: 1 density + 3 RGB channels
   hidden_dim_color: 32
   num_layers_color: 2
   tcnn_network: False
@@ -140,7 +140,7 @@ decoder:
   color_use_geo_feat: True
 
 sampling:
-  use_surface_aware: True     # 启用表面感知采样(EC-SLAM核心)
+  use_surface_aware: True
   n_stratified: 32            # 自由空间采样点数
   n_importance: 8             # 表面附近采样点数
   surface_trunc_factor: 1.5   # 表面采样范围: [-factor*trunc, +factor*trunc]
@@ -188,7 +188,7 @@ training:
   use_StyleSDF: True
   truncation: 0.06
   trunc_factor: 0.4
-  raw: False #True
+  raw: False
   use_skl_loss: True
   skl_weight: 5.0e-4
   skl_decay_steps: 3000  # fallback only; mapper/tracker pass local loop iters
@@ -208,5 +208,4 @@ mesh:
   voxel_eval: 0.05
   voxel_final: 0.02
   visualisation: False
-  cull_mesh: False
   level_set: 0

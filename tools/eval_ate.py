@@ -284,8 +284,7 @@ def pose_evaluation(poses_gt, poses_est, scale, path_to_save, i, psnr = None, im
 
     results = evaluate(poses_gt, poses_est, plot=plt_path)
     results['Name'] = i
-    # 注意：这里的psnr是采样PSNR（训练时采样rays的平均PSNR），不是全图PSNR
-    # 全图PSNR请查看渲染后的psnr_results.txt文件（通常低2-4dB）
+
     results['sampled_psnr'] = psnr
     print(results, file=open(os.path.join(path_to_save, name), "a"))
     return results

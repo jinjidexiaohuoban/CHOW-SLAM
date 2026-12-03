@@ -59,7 +59,6 @@ class Tracker():
         self.global_step = 0
 
         self.keyframe = slam_ctx.keyframeDatabase
-        # output_dim=3时不使用rsdf
         mapping_cfg = self.config.get('mapping', {})
         self.tracking_loss_keyframe_thresh = float(
             mapping_cfg.get('tracking_loss_keyframe_thresh', 2.2)
@@ -434,8 +433,6 @@ class Tracker():
     def tracking_render(self, batch, frame_id):
         '''
         Tracking camera pose using of the current frame
-        前5帧：使用原始CHOW-SLAM tracking逻辑
-        第6帧开始：使用ORB估计的位姿作为初始值，进行CHOW-SLAM的精细优化
         Params:
             batch['c2w']: Ground truth camera pose [B, 4, 4]
             batch['rgb']: RGB image [B, H, W, 3]
@@ -464,11 +461,11 @@ class Tracker():
         else:
             if use_orb_pose and frame_id > 1:
                 print(f"[ORB] frame {frame_id}: invalid ORB pose, fallback to motion model")
-            # 前1帧或非ORB模式：使用原始CHOW-SLAM逻辑
+
             if self.config['tracking']['iter_point'] > 0:
                 cur_c2w = self.est_c2w_data[frame_id]
             else:
-                # 使用原始的位姿预测逻辑
+
                 cur_c2w = self.predict_current_pose(frame_id)
 
         indice = None
@@ -823,7 +820,7 @@ class Tracker():
                 self.orb_tracking_render(batch, idx)  # 第一阶段：ORB位姿估计
                 priority, rsdf_loss, psnr = self.tracking_render(batch, idx)      # 第二阶段：CHOW-SLAM精细优化
             else:
-                priority, rsdf_loss, psnr = self.tracking_render(batch, idx)  # 原始CHOW-SLAM tracking
+                priority, rsdf_loss, psnr = self.tracking_render(batch, idx)
 
 
             self.tracking_idx[0] = idx

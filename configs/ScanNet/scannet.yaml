@@ -129,7 +129,7 @@ decoder:
   geo_feat_dim: 15
   hidden_dim: 32
   num_layers: 2
-  output_dim: 8
+  output_dim: 4  # density-color head: 1 density + 3 RGB channels
   num_layers_color: 2
   hidden_dim_color: 32
   tcnn_network: False
@@ -205,5 +205,4 @@ mesh:
   voxel_eval: 0.06
   voxel_final: 0.03
   visualisation: False
-  cull_mesh: False
   level_set: 0

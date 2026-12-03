@@ -12,7 +12,7 @@ class KeyFrameDatabase(object):
                                        dtype=torch.float32)
         self.rsdf_loss = torch.zeros((num_kf,), dtype=torch.float32)
         self.tracking_best_loss = torch.full((num_kf,), float('nan'), dtype=torch.float32)
-        self.psnr = torch.zeros((num_kf,), dtype=torch.float32)  # PSNR: 越小越有价值
+        self.psnr = torch.zeros((num_kf,), dtype=torch.float32)
         self.num_rays_to_save = num_rays_to_save
         # self.frame_ids = None
         self.H = H
@@ -20,7 +20,7 @@ class KeyFrameDatabase(object):
         self.frame_ids: list[int] = [] 
 
         self.id2slot: Dict[int, int] = {}   # frame_id → slot
-        self.valid_len: int = 0             # 已使用槽位数量
+        self.valid_len: int = 0
 
 
     def __len__(self):
@@ -33,7 +33,7 @@ class KeyFrameDatabase(object):
         cur = self.rays.shape[0]
         if min_slots <= cur:
             return
-        new_cap = max(cur * 2, min_slots)  # 成倍扩容
+        new_cap = max(cur * 2, min_slots)
         pad = new_cap - cur
 
         self.rays = torch.cat([
@@ -130,8 +130,6 @@ class KeyFrameDatabase(object):
         accepted = False
         reject_reason = None
 
-         # 新增判断：新关键帧的ID必须严格大于上一个关键帧ID
-        # 已存在的fid视为更新，不受此限制
         # --------------------------------------------------
         if fid not in self.id2slot and len(self.frame_ids) > 0:
             if fid <= last_fid:
@@ -154,7 +152,7 @@ class KeyFrameDatabase(object):
             self.valid_len += 1
             accepted = True
 
-        # 2) 扩容（关键：避免 index out of bounds）
+
         self._ensure_capacity(slot + 1)
 
         rays_all = torch.cat([batch['direction'], batch['rgb'], batch['depth'][..., None]], dim=-1)
@@ -181,14 +179,14 @@ class KeyFrameDatabase(object):
             rsdf_loss = 0
         
         if psnr == None:
-            psnr = 100.0  # 默认高PSNR（表示质量好，不需要优先训练）
+            psnr = 100.0
 
         if tracking_best_loss is None or not np.isfinite(float(tracking_best_loss)):
             tracking_best_loss = float('nan')
 
         # # Store the rays
         # self.rays[len(self.frame_ids)-1] = rays
-        # 4) 存储
+
         self.rays[slot]       = rays_sampled
         self.priorities[slot] = float(priority)
         self.rsdf_loss[slot] = float(rsdf_loss)

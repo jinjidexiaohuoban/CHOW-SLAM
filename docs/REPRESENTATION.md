@@ -41,8 +41,14 @@ provides structured local support without duplicating a dense fine 3D grid.
 The geometry head consumes H geometry features, P geometry features, and the
 OneBlob position code. It predicts an SDF value and a 15-channel geometry
 feature. The appearance head consumes the P appearance features, positional
-features, and the geometry feature. The final 8-channel output contains the
-SDF, a density channel, and appearance channels used by volume rendering.
+features, and the geometry feature. It outputs four channels: one density
+logit and three RGB logits (`decoder.output_dim: 4`). Concatenating the SDF
+gives the five-channel output `[sdf, density, r, g, b]`. Density is activated
+with `trunc_exp(logit - 1)` and RGB with sigmoid. TSDF-derived weights render
+RGB and depth; density-derived weights supply the auxiliary SKL constraint.
+
+Checkpoints from the previous eight-output appearance head have incompatible
+final-layer shapes and cannot be loaded directly into this four-output head.
 
 For samples along each ray, CHOW-SLAM derives one termination distribution from
 the SDF and one from density. Their symmetric KL divergence is

@@ -245,7 +245,6 @@ class ORBPoseEstimator:
         return pose
 
     def reset(self):
-        """重置估计器状态"""
         self.is_initialized = False
         self.frame_id = 0
         self.last_pose = None
@@ -255,11 +254,10 @@ class ORBPoseEstimator:
         self.last_tracking_ok = False
         self.last_tracking_state = None
         
-        # 重新初始化C++估计器
+
         if self.cpp_estimator is not None:
             try:
-                # ORB-SLAM2的reset
-                # self.cpp_estimator.reset()  # 如果有这个方法的话
+
                 pass
             except:
                 pass

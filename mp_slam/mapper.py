@@ -4,13 +4,10 @@ import torch
 import torch.optim as optim
 import time
 import os
-import copy
-import shutil
 import numpy as np
 import queue as pyqueue
 
 from model.utils import pose_dist_matrix,get_samples
-from model.cull_mesh import cull_mesh, cull_mesh_chowslam
 from datasets.dataset import get_dataset
 from tools.frame_visualizer import render_model_frame, save_frame_panel
 
@@ -144,67 +141,7 @@ class Mapper():
                         'voxel_size', self.config['mesh'].get('voxel_eval', 0.05)
                     ),
                 ))
-            mesh_out_file = self.slam.save_mesh(idx, voxel_size=voxel_size, mesh_dir=mesh_dir)
-            presentation_mesh = mesh_out_file
-            raw_mesh_for_assets = mesh_out_file
-            cull_final_only = bool(
-                self.visualization_cfg.get('cull_mesh_final_only', False)
-            )
-            should_cull_mesh = bool(
-                self.visualization_cfg.get('cull_mesh', True)
-            ) and (force or not cull_final_only)
-            if mesh_out_file and should_cull_mesh:
-                keep_unculled = bool(self.visualization_cfg.get('keep_unculled', False))
-                asset_source = str(
-                    self.visualization_cfg.get('final_mesh_asset_source', 'presentation')
-                ).lower()
-                if (
-                    force
-                    and not keep_unculled
-                    and asset_source in ('raw', 'unculled', 'original')
-                    and self.visualization_cfg.get('save_final_mesh_assets', False)
-                ):
-                    raw_mesh_for_assets = mesh_out_file.replace('_mesh.ply', '_mesh_raw.ply')
-                    shutil.copy2(mesh_out_file, raw_mesh_for_assets)
-                cull_output = None if keep_unculled else mesh_out_file
-                strategy = str(
-                    self.visualization_cfg.get('cull_strategy', 'observed_depth')
-                ).lower()
-                use_gt_pose = bool(self.visualization_cfg.get('gt_pose', False))
-                pose_list = None if use_gt_pose else self.est_c2w_data[:idx + 1]
-                if strategy in ('chowslam_virtual', 'virtual_cameras'):
-                    presentation_mesh = cull_mesh_chowslam(
-                        mesh_out_file,
-                        self.config,
-                        self.dataset,
-                        output_file=cull_output,
-                        estimate_c2w_list=pose_list,
-                        max_frames=idx + 1,
-                        remove_occlusion=self.visualization_cfg.get(
-                            'remove_occlusion', True
-                        ),
-                        virtual_cameras=self.visualization_cfg.get(
-                            'virtual_cameras', True
-                        ),
-                        virt_cam_path=self.visualization_cfg.get('virt_cam_path'),
-                        skip=self.visualization_cfg.get('cull_skip', 2),
-                        eps=self.visualization_cfg.get('cull_eps', 0.03),
-                        th_obs=self.visualization_cfg.get('cull_th_obs', 0),
-                        platform=self.visualization_cfg.get('opengl_platform', 'egl'),
-                    )
-                else:
-                    cull_cfg = copy.deepcopy(self.config)
-                    cull_cfg.setdefault('mesh', {})['eval_rec'] = bool(
-                        self.visualization_cfg.get('observed_only', True)
-                    )
-                    presentation_mesh = cull_mesh(
-                        mesh_out_file,
-                        cull_cfg,
-                        self.dataset,
-                        self.device,
-                        estimate_c2w_list=pose_list,
-                        output_file=cull_output,
-                    )
+            self.slam.save_mesh(idx, voxel_size=voxel_size, mesh_dir=mesh_dir)
             self._visualization_mesh_ids.add(idx)
 
         save_ckpt = bool(self.visualization_cfg.get('save_ckpt', True))
@@ -430,8 +367,6 @@ class Mapper():
             idx_h_f = idx_h.float()
             idx_w_f = idx_w.float()
 
-            # LCP-Fusion style: back-project one surface point D(q_c) K^-1 q_c
-            # for each sampled nonzero-depth pixel.
             depth_vals = sample_depth[:, 0]
             pts_cam = torch.stack(
                 [
@@ -939,7 +874,7 @@ class Mapper():
             )
             current_rays_batch = current_rays[idx_cur, :]
 
-            rays = torch.cat([rays, current_rays_batch], dim=0) # N, 7  关键帧光线+当前帧光线
+            rays = torch.cat([rays, current_rays_batch], dim=0) # N, 7
             # print("kf_id",ids//self.config['mapping']['keyframe_every'])
             # print("kf_idx",kf_idx)
             
@@ -950,14 +885,14 @@ class Mapper():
                             device=kf_idx.device)                  # 当前帧记 -1
             ]).to(torch.int64)
 
-        #     rays = torch.cat([rays, current_rays_batch], dim=0) # N, 7  关键帧光线+当前帧光线
+        #     rays = torch.cat([rays, current_rays_batch], dim=0) # N, 7
         #     # print("kf_id",ids//self.config['mapping']['keyframe_every'])
 
         #     # ids_all = torch.cat([ids//self.config['mapping']['keyframe_every'], -torch.ones((len(idx_cur)))]).to(torch.int64)
         #     ids_all = torch.cat([
-        #     kf_idx,                                            # ← 直接用槽位号
+        #     kf_idx,                                            #
         #     -torch.ones(len(idx_cur), dtype=torch.long,
-        #                 device=kf_idx.device)                  # 当前帧记 -1
+        #                 device=kf_idx.device)                  #
         #   ])
 
 
@@ -1324,13 +1259,10 @@ class Mapper():
             # Regular periodic vis/save only in normal mode (never in final catch-up)
             if int(self.mapping_idx[0]) % int(self.config['mesh'].get('vis', 1)) == 0:
                 idx_vis = int(self.mapping_idx[0])
-                mesh_out_file = self.slam.save_mesh(
+                self.slam.save_mesh(
                     idx_vis, voxel_size=self.config['mesh']['voxel_eval']
                 )
                 self.slam.save_poses(os.path.join(self.config['data']['output'], self.config['data']['exp_name']), idx_vis)
-                if mesh_out_file and self.config['mesh'].get('cull_mesh', True):
-                    cull_mesh(mesh_out_file, self.config, self.dataset, self.device,
-                              estimate_c2w_list=self.est_c2w_data[:idx_vis+1])
                 pose_relative = self.convert_relative_pose(idx_vis)
                 self.slam.pose_eval_func()(self.slam.pose_gt, self.est_c2w_data[:idx_vis], 1,
                                            os.path.join(self.config['data']['output'], self.config['data']['exp_name']),
@@ -1348,13 +1280,10 @@ class Mapper():
         if final_idx != final_frame:
             print(f"[WARN MAPPER] final mapping_idx={final_idx}, expected final_frame={final_frame}")
         print(f"[DEBUG MAPPER] Final save_mesh with idx={final_idx}, tracking_idx={self.tracking_idx[0]}, mapping_idx={self.mapping_idx[0]}")
-        mesh_out_file = self.slam.save_mesh(
+        self.slam.save_mesh(
             final_idx, voxel_size=self.config['mesh']['voxel_final']
         )
         self.slam.save_poses(os.path.join(self.config['data']['output'], self.config['data']['exp_name']), final_idx)
-        if mesh_out_file and self.config['mesh'].get('cull_mesh', True):
-            cull_mesh(mesh_out_file, self.config, self.dataset, self.device,
-                      estimate_c2w_list=self.est_c2w_data[:final_idx+1])
         pose_relative = self.convert_relative_pose(final_idx)
         self.slam.pose_eval_func()(self.slam.pose_gt, self.est_c2w_data[:final_idx], 1,
                                    os.path.join(self.config['data']['output'], self.config['data']['exp_name']),
