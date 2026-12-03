@@ -143,13 +143,6 @@ the reconstruction; the code is available
 follow the NICE-SLAM evaluation protocol, please refer to its supplementary
 material for detailed parameter settings.
 
-CHOW-SLAM exports meshes for offline reconstruction evaluation with
-`neural_slam_eval`. Mesh culling and reconstruction metrics are performed by
-that external evaluator. For Replica, the evaluation uses ground-truth camera
-poses, occlusion removal, and the scene's virtual cameras before computing
-the 2D and 3D metrics; Depth L1 uses 1,000 evaluation views. Camera trajectory
-evaluation remains in `tools/eval_ate.py`.
-
 ## Repository Layout
 
 ```text
